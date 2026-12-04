@@ -45,7 +45,7 @@ def render(key,model,fetch_news):
             df=pd.read_csv(upload); st.session_state.holdings=df[COLUMNS]; st.session_state.pop('portfolio_review',None)
         except Exception as e: st.error(f'Invalid portfolio CSV: {e}')
     with st.form('add_holding',clear_on_submit=True):
-        a,b,c,d=st.columns(4); ticker=a.text_input('Yahoo Finance ticker (e.g. QNC.V)'); shares=b.number_input('Shares',min_value=0.0001,value=100.0); entry=c.number_input('Average entry price',min_value=0.0001,value=1.0,format='%.4f'); currency=d.text_input('Listing currency',value='CAD')
+        a,b,c,d=st.columns(4); ticker=a.text_input('Yahoo Finance ticker'); shares=b.number_input('Shares',min_value=0.0001,value=100.0); entry=c.number_input('Average entry price',min_value=0.0001,value=1.0,format='%.4f'); currency=d.text_input('Listing currency',value='CAD')
         thesis=st.text_area('Original investment thesis'); horizon=st.selectbox('Investment horizon',['Days','Weeks','Months','Years']); a,b,c=st.columns(3); loss=a.number_input('Loss review %',min_value=0.1,max_value=100.0,value=10.0); gain=b.number_input('Gain review %',min_value=0.1,value=25.0); dd=c.number_input('Peak drawdown review %',min_value=0.1,max_value=100.0,value=15.0)
         if st.form_submit_button('Add / replace holding'):
             ticker=ticker.strip().upper()
@@ -70,7 +70,7 @@ def render(key,model,fetch_news):
                     h,cur,exchange,kind=quotes(p['Ticker']); price=float(h.Close.iloc[-1]); peak=float(h.Close.max()); assert cur==p['Currency'],f'Quote currency {cur} differs from entered currency {p["Currency"]}'; assert kind in ['EQUITY','ETF'],f'Unexpected instrument type {kind}'
                     items,errors=fetch_news((p['Ticker']+' stock company news',str(p['Thesis'])[:160]) if isinstance(p['Thesis'],str) and p['Thesis'].strip() else (p['Ticker']+' stock company news',),days*24)
                     try: view,reason,refs,counter=assess(p,items[:60],key,model)
-                    except Exception as e: view,reason,refs,counter='Unavailable',str(e)[:200],[],[]
+                    except Exception as e: view,reason,refs,counter='Unavailable',f'AI review failed ({type(e).__name__}). Check API configuration and quota.',[],[]
                     label,reasons,g,draw=signal(p,price,peak,view); results.append(dict(p=p,price=price,peak=peak,label=label,reasons=reasons,g=g,draw=draw,view=view,reason=reason,refs=refs,counter=counter,asof=str(h.index[-1]),errors=errors,chart=h.Close))
                 except Exception as e: results.append({'p':p,'error':str(e)[:250]})
         st.session_state.portfolio_review=results
