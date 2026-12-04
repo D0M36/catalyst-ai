@@ -126,19 +126,40 @@ def research_signal(i,m,score,label):
     if i['direction']=='Bullish' and label in ['Limited observed reaction','Awaiting post-news trading','Some reaction']: return 'BUY'
     return 'HOLD'
 
-st.markdown('''<style>
-.stApp{background: radial-gradient(ellipse at top right,#112a3a 0%,#090f1c 55%);color:#e5edf9} .block-container{padding-top:2rem;max-width:1450px} [data-testid="stSidebar"]{background:#0e1728} [data-testid="stMetric"]{background:#111e30;border:1px solid #26364d;border-radius:12px;padding:14px} [data-testid="stMetricLabel"]{color:#a4b6cc} [data-testid="stMetricValue"]{font-variant-numeric:tabular-nums} [data-testid="stVerticalBlockBorderWrapper"]{border-color:#26364d!important} .stButton button[kind="primary"]{background:linear-gradient(100deg,#126e85,#2459bb);border:0;color:white;font-weight:700} .signal{display:inline-block;padding:5px 13px;border:1px solid;border-radius:6px;font-weight:800;letter-spacing:1px} </style>''',unsafe_allow_html=True)
-st.markdown('### CATALYST / AI  ·  MARKET INTELLIGENCE')
-st.title('Opportunity command centre')
-st.caption('NEWS INTELLIGENCE / EVENT-DRIVEN EQUITIES / EARLY SIGNAL RESEARCH')
-st.write('Find causal investment hypotheses from emerging news, then check whether the market has already reacted.')
+st.markdown("""<style>
+:root {color-scheme:dark}
+.stApp, [data-testid="stAppViewContainer"] {background:#0b111c;color:#e8eef8}
+[data-testid="stHeader"] {background:#0b111c;color:#e8eef8}
+[data-testid="stSidebar"] {background:#111b2b;border-right:1px solid #29374a}
+.block-container {max-width:1500px;padding:3.5rem 2.5rem 3rem}
+.stApp h1,.stApp h2,.stApp h3,.stApp p,.stApp label,.stApp [data-testid="stMetricValue"],.stApp [data-testid="stMetricValue"] * {color:#e8eef8}
+.stApp [data-testid="stCaptionContainer"] p {color:#a8b9ce}
+[data-testid="stSidebar"] label,[data-testid="stSidebar"] p {color:#cbd7e8}
+[data-testid="stMetric"] {background:#131e30;border:1px solid #29374a;border-radius:10px;padding:18px}
+[data-testid="stMetricLabel"] p {color:#a8b9ce;font-size:.85rem}
+[data-testid="stMetricValue"] {font-variant-numeric:tabular-nums;font-weight:650}
+[data-testid="stVerticalBlockBorderWrapper"] {border-color:#29374a!important}
+[data-baseweb="tab"] {color:#a8b9ce!important;font-weight:600}
+[data-baseweb="tab"][aria-selected="true"] {color:#48d5cb!important}
+[data-baseweb="tab-highlight"] {background:#48d5cb!important}
+.stButton button[kind="primary"] {background:#48d5cb;color:#081920;border:0;font-weight:750;border-radius:8px}
+.stButton button[kind="primary"] p {color:#081920}
+.signal {display:inline-block;padding:5px 13px;border:1px solid;border-radius:6px;font-weight:800;letter-spacing:1px}
+.brand {color:#48d5cb;font-size:12px;font-weight:800;letter-spacing:3px;margin-bottom:8px}
+.hero {border-bottom:1px solid #29374a;padding-bottom:18px;margin-bottom:12px}
+.hero h1 {font-size:2rem;margin:0;padding:0;font-weight:700;letter-spacing:-1px}
+.hero p {color:#a8b9ce;margin:8px 0 0;font-size:14px}
+.empty {border:1px dashed #34475f;border-radius:12px;padding:42px 20px;text-align:center;background:#101a29;margin-top:12px}
+.empty strong {font-size:20px;color:#e8eef8}.empty p {color:#a8b9ce;margin:8px 0 0}
+</style>""",unsafe_allow_html=True)
+st.markdown("""<div class="hero"><div class="brand">CATALYST AI &nbsp; / &nbsp; RESEARCH TERMINAL</div><h1>Market intelligence</h1><p>Discover emerging catalysts, evaluate market reaction and review your portfolio.</p></div>""",unsafe_allow_html=True)
 with st.sidebar:
-    st.header('Scanner settings')
+    st.markdown('### Scan configuration')
     key=os.getenv('OPENAI_API_KEY','').strip()
     if key.startswith('ssk-'): st.error('API key appears to have an extra s. Correct Streamlit Secrets.'); key=''
     elif key: st.caption('API key configured (not yet verified)')
     else: st.warning('API key missing from Streamlit Secrets')
-    model=st.text_input('API model',value='gpt-4.1-mini')
+    model='gpt-4.1-mini'
     hours=st.select_slider('News lookback (hours)',options=[3,6,12,24,48,72,168],value=24)
     topics=st.multiselect('News themes',TOPICS,default=TOPICS)
     custom=st.text_area('Additional search themes (one per line)')
@@ -146,7 +167,7 @@ with st.sidebar:
     st.caption('Public RSS coverage is incomplete and quotes may be delayed. Each scan makes paid API calls. No automated trading.')
 scan=st.button('Run live scan',type='primary',use_container_width=True)
 if 'result_v21' not in st.session_state: st.session_state.result_v21=([],[],False,[])
-if not st.session_state.get('scanned_v21'): st.info('Ready to scan. Select your news themes and click Run live scan.')
+
 if scan:
     if not key: st.error('Configure a valid OpenAI API key in Streamlit Secrets.')
     elif not topics and not custom.strip(): st.error('Choose at least one theme.')
@@ -181,18 +202,29 @@ articles,pairs,_,errors=st.session_state.result_v21
 for error in errors: st.warning(error)
 lookup={a['id']:a for a in articles}
 ranked=sorted([(rank(i,m),i,m) for i,m in pairs],key=lambda x:x[0][0],reverse=True)
-cols=st.columns(4); cols[0].metric('Headlines collected for analysis',len(articles)); cols[1].metric('Hypotheses',len(pairs)); cols[2].metric('Limited observed reaction',sum(r[1]=='Limited observed reaction' for r,i,m in ranked)); cols[3].metric('Price unavailable',sum('error' in m for i,m in pairs))
+cols=st.columns(4); cols[0].metric('Headlines collected for analysis',len(articles)); cols[1].metric('Ranked opportunities',min(5,len(pairs))); cols[2].metric('Limited observed reaction',sum(r[1]=='Limited observed reaction' for r,i,m in ranked)); cols[3].metric('Price unavailable',sum('error' in m for i,m in pairs))
 tab,portfolio,news,method=st.tabs(['Opportunity radar','My portfolio','News feed','Method & limitations'])
 with portfolio:
     render_portfolio(key,model,fetch_news)
 with tab:
     st.subheader('Top 5 opportunities')
     st.caption('Ranked by catalyst strength, evidence and observed market reaction. Signals are research labels, not orders. SELL means review existing long exposure, not initiate a short.')
+    if ranked:
+        overview=[]
+        for n,((score,label),i,m) in enumerate(ranked[:5],1):
+            v=st.session_state.get('scenarios_v3',{}).get(i['ticker'],{})
+            price=m.get('price'); available=bool(price and v.get('scenario_available'))
+            overview.append({'Rank':n,'Company':i['company'],'Ticker':i['ticker'],'Signal':research_signal(i,m,score,label),'Score':score,'Price':f"{price:,.4f} {m.get('currency','')}" if price else '—','1M upside %':v.get('base_1m') if available else None,'12M upside %':v.get('base_12m') if available else None,'News reaction %':m.get('change')})
+        def signal_style(v):
+            return 'color:'+{'BUY':'#45e6ad','HOLD':'#f7c56b','SELL':'#ff7389'}.get(v,'#e8eef8')+';font-weight:bold'
+        frame=pd.DataFrame(overview)
+        st.dataframe(frame.style.map(signal_style,subset=['Signal']).format({'1M upside %':'{:+.1f}%','12M upside %':'{:+.1f}%','News reaction %':'{:+.1f}%'},na_rep='—'),hide_index=True,use_container_width=True,height=35*(len(frame)+1)+5)
+        st.markdown('### Investment research')
     rows=[]
     for n,((score,label),i,m) in enumerate(ranked[:5],1):
         sig=research_signal(i,m,score,label); v=st.session_state.get('scenarios_v3',{}).get(i['ticker']); cur=m.get('currency','Unknown'); price=m.get('price')
         colors={'BUY':'#45e6ad','HOLD':'#f7c56b','SELL':'#ff7389'}
-        with st.container(border=True):
+        with st.expander(f"{n:02d}  |  {i['company']}  ·  {i['ticker']}  |  {sig}  |  {score}/100",expanded=False):
             left,right=st.columns([4,1]); left.caption(f'RANK / {n:02d}  ·  {i["sector"]}'); left.subheader(f"{i['company']}  ·  {i['ticker']}"); left.caption(f"{i['exchange']} | {i['direction']} catalyst | {label}"); right.markdown(f'<span class="signal" style="color:{colors[sig]}">{sig}</span>',unsafe_allow_html=True); right.metric('Priority',f'{score}/100')
             a,b,c,d=st.columns(4); a.metric('Latest available price',f'{price:,.4f} {cur}' if price else 'Unavailable'); b.metric('Since cited news',f"{m['change']:+.2f}%" if 'change' in m else 'Unavailable'); c.metric('1M scenario · base',f"{price*(1+v['base_1m']/100):,.4f} {cur}" if price and v and v['scenario_available'] else 'Unavailable',f"{v['base_1m']:+.1f}%" if price and v and v['scenario_available'] else None); d.metric('12M scenario · base',f"{price*(1+v['base_12m']/100):,.4f} {cur}" if price and v and v['scenario_available'] else 'Unavailable',f"{v['base_12m']:+.1f}%" if price and v and v['scenario_available'] else None)
             st.write('**News catalyst:** '+i['catalyst']); st.write('**Why the stock could move:** '+i['mechanism'])
@@ -207,18 +239,21 @@ with tab:
             with st.expander('Evidence, news sources and verification'):
                 st.write('**Company exposure:** '+i['exposure']); st.write('**Verify:** '+i['verification_needed']); st.write(f"Evidence {i['evidence']}/100 · Relevance {i['relevance']}/100 (heuristics)")
                 for sid in i['source_ids']:
-                    x=lookup[sid]; st.write(x['title']); st.caption(x['source']+' | '+x['published']); st.link_button('Read source',x['url'],key=f'idea{n}{sid}')
+                    x=lookup[sid]; st.write(x['title']); st.caption(x['source']+' | '+x['published']); st.link_button('Read source',x['url'])
             row={'Rank':n,'Company':i['company'],'Ticker':i['ticker'],'Signal':sig,'Priority':score,'Price':price,'Currency':cur,'Reaction %':m.get('change'),'Catalyst':i['catalyst'],'Thesis':i['mechanism'],'Countercase':i['countercase']}
             if price and v and v['scenario_available']:
                 for k in ['1m','12m']:
                     for case in ['bear','base','bull']: row[case+'_'+k]=price*(1+v[case+'_'+k]/100)
             rows.append(row)
     if rows: st.download_button('Export top opportunities',pd.DataFrame(rows).to_csv(index=False),'catalyst_top5.csv','text/csv')
-    else: st.info('Ready to scan. Click Run live scan to discover opportunities.' if not st.session_state.get('scanned_v21') else 'No supported hypotheses returned. Check scan warnings.')
+    else:
+        if not st.session_state.get('scanned_v21'):
+            st.markdown('<div class="empty"><strong>Ready for your first market scan</strong><p>Choose your news themes and run a scan. Up to five ranked opportunities will appear here.</p></div>',unsafe_allow_html=True)
+        else: st.warning('No supported hypotheses returned. Check scan warnings.')
 with news:
     for a in sorted(articles,key=lambda a:a['published'],reverse=True):
         st.write(a['title']); st.caption(a['source']+' | '+a['published']);
-        if a['url']: st.link_button('Read article',a['url'],key='news'+a['id'])
+        if a['url']: st.link_button('Read article',a['url'])
 with method:
     st.write('BUY / HOLD / SELL are heuristic research labels, not personalised trading advice. Scenario estimates are AI-generated conditional returns, not calibrated forecasts. HOLD can mean insufficient evidence. Only up to five ranked candidates are shown.')
     st.write('Priority = 40% catalyst significance + 35% company relevance + 25% evidence, multiplied by a market-reaction penalty. Scores are research triage, not probabilities or validated trading signals. Direction-adjusted moves of 5–10% reduce score; ≥10% reduces score substantially. Missing quotes receive a penalty. No post-news trading is distinguished from a limited reaction.')
